@@ -14,3 +14,12 @@ reason = "CVE-2026-47890: exige SSE com fragmentos de view; o projeto não usa S
 id = "GHSA-pc63-qcmh-9cmg"
 ignoreUntil = 2027-01-28
 reason = "CVE-2026-47884: exige XsltView; o projeto não renderiza view nenhuma."
+
+# Tomcat 10.1.62 (03/12/2026): a 10.1.61 ganhou duas CVEs críticas e seis altas,
+# corrigidas na 10.1.62. A 10.1.62 trouxe a CVE-2026-133325, que só existe em
+# cluster do Tomcat com TLS-PSK. Aqui o Tomcat é o embutido do Spring Boot, sem
+# cluster. A correção dela sai na 10.1.63; o prazo força a revisão.
+[[IgnoredVulns]]
+id = "CVE-2026-133325"
+ignoreUntil = 2027-01-15
+reason = "CVE-2026-133325: exige cluster do Tomcat com TLS-PSK; o Tomcat embutido do projeto não usa cluster."
