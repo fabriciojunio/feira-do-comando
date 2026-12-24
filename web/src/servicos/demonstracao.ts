@@ -77,6 +77,17 @@ function centavos(precoEmTexto: string): number {
   return Math.round(Number.parseFloat(precoEmTexto) * 100);
 }
 
+/**
+ * Cópia para quem está fora daqui.
+ *
+ * A saga altera o objeto guardado. Entregar esse mesmo objeto para a tela faria
+ * o React receber sempre a mesma referência e não redesenhar, com o pedido
+ * parecendo parado. Uma API de verdade também devolve um retrato a cada resposta.
+ */
+function retrato<T extends object>(valor: T): T {
+  return structuredClone(valor);
+}
+
 function depois(ms: number, acao: () => void): void {
   setTimeout(acao, ms);
 }
@@ -181,10 +192,10 @@ function devolverAReserva(pedido: Pedido): void {
 }
 
 export const estoqueSimulado = {
-  itens: async (): Promise<Saldo[]> => [...saldos.values()],
+  itens: async (): Promise<Saldo[]> => [...saldos.values()].map(retrato),
 
   reposicao: async (limite = 5): Promise<Saldo[]> =>
-    [...saldos.values()].sort((a, b) => a.disponivel - b.disponivel).slice(0, limite),
+    [...saldos.values()].sort((a, b) => a.disponivel - b.disponivel).slice(0, limite).map(retrato),
 
   resumo: async (): Promise<Record<string, number>> => {
     const reservado = [...saldos.values()].reduce((soma, s) => soma + s.reservado, 0);
@@ -197,7 +208,7 @@ export const estoqueSimulado = {
     if (existente) {
       existente.disponivel += quantidade;
       existente.emMaos += quantidade;
-      return existente;
+      return retrato(existente);
     }
     const novo: Saldo = {
       sku,
@@ -208,7 +219,7 @@ export const estoqueSimulado = {
       emMaos: quantidade,
     };
     saldos.set(sku, novo);
-    return novo;
+    return retrato(novo);
   },
 };
 
@@ -217,7 +228,7 @@ export const pedidosSimulados = {
     const jaCriado = chavesUsadas.get(chaveDeIdempotencia);
     if (jaCriado) {
       const anterior = pedidosNaMemoria.get(jaCriado);
-      if (anterior) return anterior;
+      if (anterior) return retrato(anterior);
     }
 
     const semSaldo = itens.find((linha) => {
@@ -276,7 +287,7 @@ export const pedidosSimulados = {
     });
 
     tocarASaga(pedido);
-    return pedido;
+    return retrato(pedido);
   },
 
   consultar: async (id: string): Promise<Pedido> => {
@@ -284,14 +295,14 @@ export const pedidosSimulados = {
     if (!pedido) {
       throw new FalhaDaApi('PEDIDO_NAO_ENCONTRADO', 'Pedido não encontrado', 404);
     }
-    return pedido;
+    return retrato(pedido);
   },
 
   listar: async (tamanho = 20): Promise<Pagina<Pedido>> => {
     const todos = [...pedidosNaMemoria.values()].sort((a, b) =>
       b.criadoEm.localeCompare(a.criadoEm),
     );
-    const conteudo = todos.slice(0, tamanho);
+    const conteudo = todos.slice(0, tamanho).map(retrato);
     return {
       conteudo,
       pagina: 0,
@@ -313,7 +324,7 @@ export const pedidosSimulados = {
         409,
       );
     }
-    if (pedido.status === 'CANCELADO') return pedido;
+    if (pedido.status === 'CANCELADO') return retrato(pedido);
 
     // Não vai direto para CANCELADO: a cobrança pode estar em andamento, e é
     // essa janela que gera o estorno. É a corrida que o projeto trata.
@@ -334,7 +345,7 @@ export const pedidosSimulados = {
       });
     }
 
-    return pedido;
+    return retrato(pedido);
   },
 };
 
@@ -344,7 +355,7 @@ export const cobrancasSimuladas = {
     if (!cobranca) {
       throw new FalhaDaApi('COBRANCA_NAO_ENCONTRADA', 'Cobrança não encontrada', 404);
     }
-    return cobranca;
+    return retrato(cobranca);
   },
 
   resumo: async (): Promise<Record<string, number>> => {
