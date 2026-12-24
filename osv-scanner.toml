@@ -15,11 +15,43 @@ id = "GHSA-pc63-qcmh-9cmg"
 ignoreUntil = 2027-01-28
 reason = "CVE-2026-47884: exige XsltView; o projeto não renderiza view nenhuma."
 
-# Tomcat 10.1.62 (03/12/2026): a 10.1.61 ganhou duas CVEs críticas e seis altas,
-# corrigidas na 10.1.62. A 10.1.62 trouxe a CVE-2026-133325, que só existe em
-# cluster do Tomcat com TLS-PSK. Aqui o Tomcat é o embutido do Spring Boot, sem
-# cluster. A correção dela sai na 10.1.63; o prazo força a revisão.
+# Aviso de dezembro de 2026, conferido no código em 24/12/2026: nenhum caminho
+# vulnerável é usado. A linha 3.5 do Boot e a 6.2 do Framework não recebem mais
+# correção gratuita; a saída definitiva é a mesma migração para o Boot 4.
 [[IgnoredVulns]]
-id = "CVE-2026-133325"
-ignoreUntil = 2027-01-15
-reason = "CVE-2026-133325: exige cluster do Tomcat com TLS-PSK; o Tomcat embutido do projeto não usa cluster."
+id = "GHSA-qrf8-rpgm-gx6r"
+ignoreUntil = 2027-01-28
+reason = "CVE-2026-59414: exige EndpointRequest ou PathRequest como regra de acesso; o projeto não usa Spring Security."
+
+[[IgnoredVulns]]
+id = "GHSA-cqhh-73qg-8434"
+ignoreUntil = 2027-01-28
+reason = "CVE-2026-59313: exige SSE com rotas funcionais; a API é só @RestController, sem SSE."
+
+[[IgnoredVulns]]
+id = "GHSA-53cv-4frm-9p27"
+ignoreUntil = 2027-01-28
+reason = "CVE-2026-47889: exige WebFlux no Jetty 12; o projeto usa Spring MVC no Tomcat."
+
+[[IgnoredVulns]]
+id = "GHSA-549f-4rpc-3rw9"
+ignoreUntil = 2027-01-28
+reason = "CVE-2026-59281: exige erro de formulário renderizado em HTML; a API só responde JSON."
+
+[[IgnoredVulns]]
+id = "GHSA-96vf-qc2m-7q49"
+ignoreUntil = 2027-01-28
+reason = "CVE-2026-59282: exige vincular parâmetro da requisição a objeto por caminho de propriedade; a API recebe o corpo por @RequestBody, com Jackson."
+
+# As duas do Kafka esgotam a memória de quem lê requisição, que é o broker. Aqui
+# o broker é o Redpanda (C++), e os serviços só usam o cliente. A correção está
+# no kafka-clients 4.2.2, que o Spring Kafka 3.3 não suporta; vem com o Boot 4.
+[[IgnoredVulns]]
+id = "GHSA-7xcv-9qfj-9q57"
+ignoreUntil = 2027-01-28
+reason = "CVE-2026-111115: falha na leitura de requisição pelo broker Kafka em Java; o broker do projeto é o Redpanda."
+
+[[IgnoredVulns]]
+id = "GHSA-ppj6-m59w-vr92"
+ignoreUntil = 2027-01-28
+reason = "CVE-2026-111108: falha na leitura de requisição pelo broker Kafka em Java; o broker do projeto é o Redpanda."
