@@ -204,7 +204,7 @@ export const estoqueSimulado = {
     [...saldos.values()].sort((a, b) => a.disponivel - b.disponivel).slice(0, limite).map(retrato),
 
   /** Mesmas chaves que o serviço de estoque devolve: a tela lê por nome. */
-  resumo: async (): Promise<Record<string, number>> => {
+  resumo: async () => {
     const contagem = { ativas: 0, baixadas: 0, liberadas: 0 };
     for (const situacao of reservas.values()) contagem[situacao] += 1;
     return contagem;
@@ -366,7 +366,7 @@ export const cobrancasSimuladas = {
   },
 
   /** Mesmas chaves que o serviço de pagamentos devolve: a tela lê por nome. */
-  resumo: async (): Promise<Record<string, number>> => {
+  resumo: async () => {
     const contagem = { aprovadas: 0, recusadas: 0, estornadas: 0, totalAprovadoCentavos: 0 };
     for (const cobranca of cobrancasNaMemoria.values()) {
       if (cobranca.situacao === 'APROVADA') {
