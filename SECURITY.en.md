@@ -58,6 +58,13 @@ Each acceptance has a reason and a date. When the date passes, the gate fails ag
 |---|---|---|---|
 | [`osv-scanner.toml`](osv-scanner.toml) | GHSA-j9f9-w8pj-32f8 (CVE-2026-47890) | requires SSE with view fragments; the project uses neither | 2027-01-28 |
 | [`osv-scanner.toml`](osv-scanner.toml) | GHSA-pc63-qcmh-9cmg (CVE-2026-47884) | requires `XsltView`; the project renders no views | 2027-01-28 |
+| [`osv-scanner.toml`](osv-scanner.toml) | GHSA-qrf8-rpgm-gx6r (CVE-2026-59414) | requires access rules built with `EndpointRequest` or `PathRequest`; the project does not use Spring Security | 2027-01-28 |
+| [`osv-scanner.toml`](osv-scanner.toml) | GHSA-cqhh-73qg-8434 (CVE-2026-59313) | requires SSE with functional routes; the API is `@RestController` only | 2027-01-28 |
+| [`osv-scanner.toml`](osv-scanner.toml) | GHSA-53cv-4frm-9p27 (CVE-2026-47889) | requires WebFlux on Jetty 12; this is Spring MVC on Tomcat | 2027-01-28 |
+| [`osv-scanner.toml`](osv-scanner.toml) | GHSA-549f-4rpc-3rw9 (CVE-2026-59281) | requires form errors rendered as HTML; the API only returns JSON | 2027-01-28 |
+| [`osv-scanner.toml`](osv-scanner.toml) | GHSA-96vf-qc2m-7q49 (CVE-2026-59282) | requires binding parameters to an object by property path; bodies come in through `@RequestBody` | 2027-01-28 |
+| [`osv-scanner.toml`](osv-scanner.toml) | GHSA-7xcv-9qfj-9q57 (CVE-2026-111115) | affects the Java Kafka broker; the project's broker is Redpanda | 2027-01-28 |
+| [`osv-scanner.toml`](osv-scanner.toml) | GHSA-ppj6-m59w-vr92 (CVE-2026-111108) | affects the Java Kafka broker; the project's broker is Redpanda | 2027-01-28 |
 | [`.gitleaksignore`](.gitleaksignore) | `senha-com-simbolo` in three commits | a variable name read as a password, and the fictitious password in the proof branch | no date: the value is not a secret |
 | [`.zap/regras.tsv`](.zap/regras.tsv) | Spring Actuator Information Leak | `/actuator/health` only shows status and groups, which the Kubernetes probes read | reviewed on every configuration change |
 | [`.zap/regras.tsv`](.zap/regras.tsv) | Unexpected Content-Type | HTML only on the default error page, with no message or stack, and on Swagger UI; the API answers JSON | reviewed on every configuration change |

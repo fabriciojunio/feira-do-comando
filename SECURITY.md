@@ -58,6 +58,13 @@ Cada aceite tem motivo e data. Vencida a data, o portão volta a reprovar.
 |---|---|---|---|
 | [`osv-scanner.toml`](osv-scanner.toml) | GHSA-j9f9-w8pj-32f8 (CVE-2026-47890) | exige SSE com fragmentos de view; o projeto não usa nenhum dos dois | 28/01/2027 |
 | [`osv-scanner.toml`](osv-scanner.toml) | GHSA-pc63-qcmh-9cmg (CVE-2026-47884) | exige `XsltView`; o projeto não renderiza view | 28/01/2027 |
+| [`osv-scanner.toml`](osv-scanner.toml) | GHSA-qrf8-rpgm-gx6r (CVE-2026-59414) | exige regra de acesso com `EndpointRequest` ou `PathRequest`; o projeto não usa Spring Security | 28/01/2027 |
+| [`osv-scanner.toml`](osv-scanner.toml) | GHSA-cqhh-73qg-8434 (CVE-2026-59313) | exige SSE com rotas funcionais; a API é só `@RestController` | 28/01/2027 |
+| [`osv-scanner.toml`](osv-scanner.toml) | GHSA-53cv-4frm-9p27 (CVE-2026-47889) | exige WebFlux no Jetty 12; aqui é Spring MVC no Tomcat | 28/01/2027 |
+| [`osv-scanner.toml`](osv-scanner.toml) | GHSA-549f-4rpc-3rw9 (CVE-2026-59281) | exige erro de formulário renderizado em HTML; a API só responde JSON | 28/01/2027 |
+| [`osv-scanner.toml`](osv-scanner.toml) | GHSA-96vf-qc2m-7q49 (CVE-2026-59282) | exige vincular parâmetro a objeto por caminho de propriedade; o corpo entra por `@RequestBody` | 28/01/2027 |
+| [`osv-scanner.toml`](osv-scanner.toml) | GHSA-7xcv-9qfj-9q57 (CVE-2026-111115) | afeta o broker Kafka em Java; o broker do projeto é o Redpanda | 28/01/2027 |
+| [`osv-scanner.toml`](osv-scanner.toml) | GHSA-ppj6-m59w-vr92 (CVE-2026-111108) | afeta o broker Kafka em Java; o broker do projeto é o Redpanda | 28/01/2027 |
 | [`.gitleaksignore`](.gitleaksignore) | `senha-com-simbolo` em três commits | um nome de variável lido como senha, e a senha fictícia da branch de prova | sem data: o valor não é segredo |
 | [`.zap/regras.tsv`](.zap/regras.tsv) | Spring Actuator Information Leak | `/actuator/health` mostra só o status e os grupos, que as sondas do Kubernetes leem | revisto a cada mudança de configuração |
 | [`.zap/regras.tsv`](.zap/regras.tsv) | Unexpected Content-Type | HTML só na página de erro padrão, sem mensagem nem pilha, e no Swagger UI; a API responde JSON | revisto a cada mudança de configuração |

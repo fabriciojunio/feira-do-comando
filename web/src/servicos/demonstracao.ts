@@ -42,6 +42,9 @@ const SKU_QUE_RECUSA = 'OLE-900';
 const pedidosNaMemoria = new Map<string, Pedido>();
 const cobrancasNaMemoria = new Map<string, Cobranca>();
 
+/** Uma reserva por pedido: fica ativa, e depois é baixada na venda ou liberada. */
+const reservas = new Map<string, 'ativas' | 'baixadas' | 'liberadas'>();
+
 const saldos = new Map<string, Saldo>(
   CATALOGO.map((produto) => [
     produto.sku,
@@ -77,6 +80,17 @@ function centavos(precoEmTexto: string): number {
   return Math.round(Number.parseFloat(precoEmTexto) * 100);
 }
 
+/**
+ * Cópia para quem está fora daqui.
+ *
+ * A saga altera o objeto guardado. Entregar esse mesmo objeto para a tela faria
+ * o React receber sempre a mesma referência e não redesenhar, com o pedido
+ * parecendo parado. Uma API de verdade também devolve um retrato a cada resposta.
+ */
+function retrato<T extends object>(valor: T): T {
+  return structuredClone(valor);
+}
+
 function depois(ms: number, acao: () => void): void {
   setTimeout(acao, ms);
 }
@@ -101,6 +115,7 @@ function tocarASaga(pedido: Pedido): void {
       }
     }
 
+    reservas.set(guardado.id, 'ativas');
     guardado.status = 'ESTOQUE_RESERVADO';
     guardado.situacao = 'Estoque reservado, aguardando o pagamento';
     guardado.atualizadoEm = agora();
@@ -165,12 +180,14 @@ function cobrar(pedido: Pedido): void {
     }
   }
 
+  reservas.set(guardado.id, 'baixadas');
   guardado.status = 'CONFIRMADO';
   guardado.situacao = 'Pagamento aprovado, pedido confirmado';
   guardado.atualizadoEm = agora();
 }
 
 function devolverAReserva(pedido: Pedido): void {
+  if (reservas.has(pedido.id)) reservas.set(pedido.id, 'liberadas');
   for (const item of pedido.itens) {
     const saldo = saldos.get(item.sku);
     if (saldo) {
@@ -181,15 +198,16 @@ function devolverAReserva(pedido: Pedido): void {
 }
 
 export const estoqueSimulado = {
-  itens: async (): Promise<Saldo[]> => [...saldos.values()],
+  itens: async (): Promise<Saldo[]> => [...saldos.values()].map(retrato),
 
   reposicao: async (limite = 5): Promise<Saldo[]> =>
-    [...saldos.values()].sort((a, b) => a.disponivel - b.disponivel).slice(0, limite),
+    [...saldos.values()].sort((a, b) => a.disponivel - b.disponivel).slice(0, limite).map(retrato),
 
-  resumo: async (): Promise<Record<string, number>> => {
-    const reservado = [...saldos.values()].reduce((soma, s) => soma + s.reservado, 0);
-    const vendido = [...saldos.values()].reduce((soma, s) => soma + s.vendido, 0);
-    return { RESERVADO: reservado, CONFIRMADA: vendido };
+  /** Mesmas chaves que o serviço de estoque devolve: a tela lê por nome. */
+  resumo: async () => {
+    const contagem = { ativas: 0, baixadas: 0, liberadas: 0 };
+    for (const situacao of reservas.values()) contagem[situacao] += 1;
+    return contagem;
   },
 
   cadastrar: async (sku: string, descricao: string, quantidade: number): Promise<Saldo> => {
@@ -197,7 +215,7 @@ export const estoqueSimulado = {
     if (existente) {
       existente.disponivel += quantidade;
       existente.emMaos += quantidade;
-      return existente;
+      return retrato(existente);
     }
     const novo: Saldo = {
       sku,
@@ -208,7 +226,7 @@ export const estoqueSimulado = {
       emMaos: quantidade,
     };
     saldos.set(sku, novo);
-    return novo;
+    return retrato(novo);
   },
 };
 
@@ -217,7 +235,7 @@ export const pedidosSimulados = {
     const jaCriado = chavesUsadas.get(chaveDeIdempotencia);
     if (jaCriado) {
       const anterior = pedidosNaMemoria.get(jaCriado);
-      if (anterior) return anterior;
+      if (anterior) return retrato(anterior);
     }
 
     const semSaldo = itens.find((linha) => {
@@ -276,7 +294,7 @@ export const pedidosSimulados = {
     });
 
     tocarASaga(pedido);
-    return pedido;
+    return retrato(pedido);
   },
 
   consultar: async (id: string): Promise<Pedido> => {
@@ -284,14 +302,14 @@ export const pedidosSimulados = {
     if (!pedido) {
       throw new FalhaDaApi('PEDIDO_NAO_ENCONTRADO', 'Pedido não encontrado', 404);
     }
-    return pedido;
+    return retrato(pedido);
   },
 
   listar: async (tamanho = 20): Promise<Pagina<Pedido>> => {
     const todos = [...pedidosNaMemoria.values()].sort((a, b) =>
       b.criadoEm.localeCompare(a.criadoEm),
     );
-    const conteudo = todos.slice(0, tamanho);
+    const conteudo = todos.slice(0, tamanho).map(retrato);
     return {
       conteudo,
       pagina: 0,
@@ -313,7 +331,7 @@ export const pedidosSimulados = {
         409,
       );
     }
-    if (pedido.status === 'CANCELADO') return pedido;
+    if (pedido.status === 'CANCELADO') return retrato(pedido);
 
     // Não vai direto para CANCELADO: a cobrança pode estar em andamento, e é
     // essa janela que gera o estorno. É a corrida que o projeto trata.
@@ -334,7 +352,7 @@ export const pedidosSimulados = {
       });
     }
 
-    return pedido;
+    return retrato(pedido);
   },
 };
 
@@ -344,13 +362,19 @@ export const cobrancasSimuladas = {
     if (!cobranca) {
       throw new FalhaDaApi('COBRANCA_NAO_ENCONTRADA', 'Cobrança não encontrada', 404);
     }
-    return cobranca;
+    return retrato(cobranca);
   },
 
-  resumo: async (): Promise<Record<string, number>> => {
-    const contagem: Record<string, number> = {};
+  /** Mesmas chaves que o serviço de pagamentos devolve: a tela lê por nome. */
+  resumo: async () => {
+    const contagem = { aprovadas: 0, recusadas: 0, estornadas: 0, totalAprovadoCentavos: 0 };
     for (const cobranca of cobrancasNaMemoria.values()) {
-      contagem[cobranca.situacao] = (contagem[cobranca.situacao] ?? 0) + 1;
+      if (cobranca.situacao === 'APROVADA') {
+        contagem.aprovadas += 1;
+        contagem.totalAprovadoCentavos += cobranca.valorCentavos;
+      }
+      if (cobranca.situacao === 'RECUSADA') contagem.recusadas += 1;
+      if (cobranca.situacao === 'ESTORNADA') contagem.estornadas += 1;
     }
     return contagem;
   },
