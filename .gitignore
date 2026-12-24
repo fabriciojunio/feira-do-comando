@@ -30,3 +30,6 @@ infra/kafka/certs/
 
 # Cache do Python gerado ao rodar os testes dos scripts.
 __pycache__/
+
+# Cache do compilador TypeScript
+*.tsbuildinfo
