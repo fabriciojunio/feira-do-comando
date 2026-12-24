@@ -42,6 +42,9 @@ const SKU_QUE_RECUSA = 'OLE-900';
 const pedidosNaMemoria = new Map<string, Pedido>();
 const cobrancasNaMemoria = new Map<string, Cobranca>();
 
+/** Uma reserva por pedido: fica ativa, e depois é baixada na venda ou liberada. */
+const reservas = new Map<string, 'ativas' | 'baixadas' | 'liberadas'>();
+
 const saldos = new Map<string, Saldo>(
   CATALOGO.map((produto) => [
     produto.sku,
@@ -112,6 +115,7 @@ function tocarASaga(pedido: Pedido): void {
       }
     }
 
+    reservas.set(guardado.id, 'ativas');
     guardado.status = 'ESTOQUE_RESERVADO';
     guardado.situacao = 'Estoque reservado, aguardando o pagamento';
     guardado.atualizadoEm = agora();
@@ -176,12 +180,14 @@ function cobrar(pedido: Pedido): void {
     }
   }
 
+  reservas.set(guardado.id, 'baixadas');
   guardado.status = 'CONFIRMADO';
   guardado.situacao = 'Pagamento aprovado, pedido confirmado';
   guardado.atualizadoEm = agora();
 }
 
 function devolverAReserva(pedido: Pedido): void {
+  if (reservas.has(pedido.id)) reservas.set(pedido.id, 'liberadas');
   for (const item of pedido.itens) {
     const saldo = saldos.get(item.sku);
     if (saldo) {
@@ -197,10 +203,11 @@ export const estoqueSimulado = {
   reposicao: async (limite = 5): Promise<Saldo[]> =>
     [...saldos.values()].sort((a, b) => a.disponivel - b.disponivel).slice(0, limite).map(retrato),
 
+  /** Mesmas chaves que o serviço de estoque devolve: a tela lê por nome. */
   resumo: async (): Promise<Record<string, number>> => {
-    const reservado = [...saldos.values()].reduce((soma, s) => soma + s.reservado, 0);
-    const vendido = [...saldos.values()].reduce((soma, s) => soma + s.vendido, 0);
-    return { RESERVADO: reservado, CONFIRMADA: vendido };
+    const contagem = { ativas: 0, baixadas: 0, liberadas: 0 };
+    for (const situacao of reservas.values()) contagem[situacao] += 1;
+    return contagem;
   },
 
   cadastrar: async (sku: string, descricao: string, quantidade: number): Promise<Saldo> => {
@@ -358,10 +365,16 @@ export const cobrancasSimuladas = {
     return retrato(cobranca);
   },
 
+  /** Mesmas chaves que o serviço de pagamentos devolve: a tela lê por nome. */
   resumo: async (): Promise<Record<string, number>> => {
-    const contagem: Record<string, number> = {};
+    const contagem = { aprovadas: 0, recusadas: 0, estornadas: 0, totalAprovadoCentavos: 0 };
     for (const cobranca of cobrancasNaMemoria.values()) {
-      contagem[cobranca.situacao] = (contagem[cobranca.situacao] ?? 0) + 1;
+      if (cobranca.situacao === 'APROVADA') {
+        contagem.aprovadas += 1;
+        contagem.totalAprovadoCentavos += cobranca.valorCentavos;
+      }
+      if (cobranca.situacao === 'RECUSADA') contagem.recusadas += 1;
+      if (cobranca.situacao === 'ESTORNADA') contagem.estornadas += 1;
     }
     return contagem;
   },

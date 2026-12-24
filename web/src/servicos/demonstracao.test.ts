@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cobrancasSimuladas, pedidosSimulados } from './demonstracao';
+import { cobrancasSimuladas, estoqueSimulado, pedidosSimulados } from './demonstracao';
 
 function linha(sku: string, precoUnitario = '6.20') {
   return { sku, descricao: sku, precoUnitario, quantidade: 1 };
@@ -46,5 +46,22 @@ describe('saga simulada', () => {
 
     expect(cancelando.status).toBe('CANCELANDO');
     expect(criado.status).toBe('RECEBIDO');
+  });
+
+  it('o painel de operação conta reservas e cobranças com as chaves que a tela lê', async () => {
+    const estoqueAntes = await estoqueSimulado.resumo();
+    const cobrancasAntes = await cobrancasSimuladas.resumo();
+
+    await pedidosSimulados.criar([linha('ACU-1KG')], 'chave-painel-ok');
+    await pedidosSimulados.criar([linha('OLE-900', '7.40')], 'chave-painel-recusa');
+    await vi.advanceTimersByTimeAsync(5000);
+
+    const estoque = await estoqueSimulado.resumo();
+    const cobrancas = await cobrancasSimuladas.resumo();
+    expect(estoque.baixadas - estoqueAntes.baixadas).toBe(1);
+    expect(estoque.liberadas - estoqueAntes.liberadas).toBe(1);
+    expect(cobrancas.aprovadas - cobrancasAntes.aprovadas).toBe(1);
+    expect(cobrancas.recusadas - cobrancasAntes.recusadas).toBe(1);
+    expect(cobrancas.totalAprovadoCentavos - cobrancasAntes.totalAprovadoCentavos).toBe(620);
   });
 });
