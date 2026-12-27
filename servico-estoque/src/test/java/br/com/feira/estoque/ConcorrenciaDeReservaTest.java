@@ -8,6 +8,8 @@ import br.com.feira.estoque.dominio.ItemDeEstoque;
 import br.com.feira.estoque.dominio.Reserva;
 import br.com.feira.estoque.infraestrutura.persistencia.ItemDeEstoqueRepository;
 import br.com.feira.estoque.infraestrutura.persistencia.ReservaRepository;
+import br.com.feira.plataforma.inbox.EventoProcessadoRepository;
+import br.com.feira.plataforma.inbox.Inbox;
 import br.com.feira.plataforma.outbox.OutboxRepository;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import org.junit.jupiter.api.AfterAll;
@@ -16,13 +18,16 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -31,6 +36,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * O teste que prova que a loja nao vende a mesma peca duas vezes.
@@ -93,9 +99,16 @@ class ConcorrenciaDeReservaTest {
     @Autowired
     private TransactionTemplate transacao;
 
+    @Autowired
+    private Inbox inbox;
+
+    @Autowired
+    private EventoProcessadoRepository processados;
+
     @BeforeEach
     void limpar() {
         transacao.executeWithoutResult(status -> {
+            processados.deleteAllInBatch();
             outbox.deleteAllInBatch();
             reservas.deleteAllInBatch();
             itens.deleteAllInBatch();
@@ -272,5 +285,47 @@ class ConcorrenciaDeReservaTest {
         assertThat(reservas.count()).isEqualTo(1);
         assertThat(reservas.findById(pedido.correlacao()).orElseThrow().situacao())
                 .isEqualTo(Reserva.Situacao.ATIVA);
+    }
+
+    /**
+     * A janela que a consulta previa deixa aberta: esta transacao pergunta, a
+     * outra grava e confirma, e so entao esta grava. Quem barra e a chave
+     * primaria, e isso so vale se o banco receber um INSERT.
+     */
+    @Test
+    @DisplayName("evento registrado por outra transacao depois da consulta e recusado pela chave")
+    void corridaNoRegistroDoEventoEsbarraNaChave() {
+        var evento = pedidoDeUmaUnidade();
+        var outraTransacao = emTransacaoNova();
+
+        assertThatThrownBy(() -> transacao.executeWithoutResult(status -> {
+            assertThat(inbox.jaProcessou(evento)).isFalse();
+            outraTransacao.executeWithoutResult(s -> inbox.registrar(evento, "primeira"));
+            inbox.registrar(evento, "segunda");
+        })).isInstanceOf(DataIntegrityViolationException.class);
+
+        assertThat(processados.findById(evento.id()).orElseThrow().resultado())
+                .isEqualTo("primeira");
+    }
+
+    @Test
+    @DisplayName("reserva criada por outra transacao depois da consulta e recusada pela chave")
+    void corridaNaReservaEsbarraNaChave() {
+        var pedidoId = UUID.randomUUID();
+        var agora = Instant.parse("2026-08-26T10:00:00Z");
+        var outraTransacao = emTransacaoNova();
+
+        assertThatThrownBy(() -> transacao.executeWithoutResult(status -> {
+            assertThat(reservas.findById(pedidoId)).isEmpty();
+            outraTransacao.executeWithoutResult(s ->
+                    reservas.save(Reserva.nova(pedidoId, Map.of(SKU, 1), agora)));
+            reservas.save(Reserva.nova(pedidoId, Map.of(SKU, 5), agora));
+        })).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    private TransactionTemplate emTransacaoNova() {
+        var nova = new TransactionTemplate(transacao.getTransactionManager());
+        nova.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        return nova;
     }
 }
