@@ -131,10 +131,13 @@ class FluxoDaProjecaoTest {
                 UUID.randomUUID(), pedidoId, agora.plusSeconds(3),
                 Evento.VERSAO_ATUAL, new Dinheiro(4980)));
 
+        // Os topicos sao independentes: a confirmacao pode ser lida antes do
+        // evento do estoque. Esperar so o status deixaria o teste instavel.
         await().atMost(ESPERA).untilAsserted(() ->
-                assertThat(repositorio.findById(pedidoId))
-                        .hasValueSatisfying(p ->
-                                assertThat(p.getStatus()).isEqualTo("CONFIRMADO")));
+                assertThat(repositorio.findById(pedidoId)).hasValueSatisfying(p -> {
+                    assertThat(p.getStatus()).isEqualTo("CONFIRMADO");
+                    assertThat(p.getLinhaDoTempo()).hasSize(4);
+                }));
 
         mvc.perform(get("/api/v1/consulta/pedidos/{id}", pedidoId)
                         .header("X-Cliente-Id", "cliente-1"))
