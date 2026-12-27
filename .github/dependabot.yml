@@ -6,6 +6,7 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 0
     # Menor e correção vão num PR só por ecossistema. Um PR por pacote estourou
     # o limite diário de deploys da Vercel em 05/11/2026.
     groups:
@@ -24,6 +25,7 @@ updates:
     directory: "/web"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 0
     # Menor e correção vão num PR só por ecossistema. Um PR por pacote estourou
     # o limite diário de deploys da Vercel em 05/11/2026.
     groups:
@@ -42,6 +44,7 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 0
     # Menor e correção vão num PR só por ecossistema. Um PR por pacote estourou
     # o limite diário de deploys da Vercel em 05/11/2026.
     groups:
@@ -60,6 +63,7 @@ updates:
     directory: "/infra"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 0
     # Menor e correção vão num PR só por ecossistema. Um PR por pacote estourou
     # o limite diário de deploys da Vercel em 05/11/2026.
     groups:
@@ -78,6 +82,7 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 0
     # Menor e correção vão num PR só por ecossistema. Um PR por pacote estourou
     # o limite diário de deploys da Vercel em 05/11/2026.
     groups:
