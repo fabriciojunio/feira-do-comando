@@ -10,7 +10,10 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+import org.springframework.data.domain.Persistable;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -27,10 +30,14 @@ import java.util.UUID;
  * daria numero errado se o pedido tivesse mudado. Segundo, o
  * {@code pedidoId} e a chave primaria: reprocessar o mesmo
  * {@code PedidoCriado} esbarra na chave e nao reserva duas vezes.
+ *
+ * <p>Esbarrar na chave exige INSERT. {@link Persistable} diz ao Spring Data que
+ * a reserva e nova; pelo id preenchido ele faria merge e sobrescreveria a
+ * reserva que outra transacao acabou de gravar.
  */
 @Entity
 @Table(name = "reservas")
-public class Reserva {
+public class Reserva implements Persistable<UUID> {
 
     @Id
     @Column(name = "pedido_id", nullable = false)
@@ -52,6 +59,9 @@ public class Reserva {
 
     @Column(name = "encerrada_em")
     private Instant encerradaEm;
+
+    @Transient
+    private boolean nova;
 
     public enum Situacao {
         /** Unidades separadas, aguardando o desfecho do pedido. */
@@ -99,9 +109,25 @@ public class Reserva {
         reserva.id = UUID.randomUUID();
         reserva.situacao = Situacao.ATIVA;
         reserva.criadaEm = agora;
+        reserva.nova = true;
         quantidadePorSku.forEach((sku, quantidade) ->
                 reserva.linhas.add(new LinhaReservada(sku, quantidade)));
         return reserva;
+    }
+
+    @Override
+    public UUID getId() {
+        return pedidoId;
+    }
+
+    @Override
+    public boolean isNew() {
+        return nova;
+    }
+
+    @PostPersist
+    void marcarComoGravada() {
+        nova = false;
     }
 
     public boolean ativa() {

@@ -4,6 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.springframework.data.domain.Persistable;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -16,6 +17,10 @@ import java.util.UUID;
  * segunda tentativa de gravar viola a chave e o processamento e abortado sem
  * efeito colateral.
  *
+ * Implementa {@link Persistable} porque o id ja vem preenchido. Sem isso, o
+ * Spring Data supoe que a linha existe e faz merge: consulta, acha o registro
+ * gravado por outra transacao e atualiza em silencio, sem violar chave nenhuma.
+ *
  * Guardar o resultado nao e necessario aqui porque o processamento e
  * idempotente por natureza: a saga ignora evento que nao cabe no estado atual.
  * Em um consumidor que devolve resposta, este registro guardaria tambem o
@@ -23,7 +28,7 @@ import java.util.UUID;
  */
 @Entity
 @Table(name = "eventos_processados")
-public class EventoProcessado {
+public class EventoProcessado implements Persistable<UUID> {
 
     @Id
     @Column(name = "evento_id", nullable = false)
@@ -54,6 +59,17 @@ public class EventoProcessado {
                 ? null
                 : resultado.substring(0, Math.min(resultado.length(), 300));
         this.processadoEm = agora;
+    }
+
+    @Override
+    public UUID getId() {
+        return eventoId;
+    }
+
+    /** Sempre INSERT: este registro nasce uma vez e nunca e alterado. */
+    @Override
+    public boolean isNew() {
+        return true;
     }
 
     public UUID eventoId() {
