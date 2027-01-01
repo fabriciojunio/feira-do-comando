@@ -2,15 +2,16 @@ package br.com.feira.pagamentos.api;
 
 import br.com.feira.pagamentos.dominio.Cobranca;
 import br.com.feira.pagamentos.infraestrutura.persistencia.CobrancaRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.NoSuchElementException;
 import java.util.UUID;
 
 /**
@@ -45,7 +46,7 @@ public class CobrancaController {
     @GetMapping("/{pedidoId}")
     public CobrancaVista consultar(@PathVariable UUID pedidoId) {
         return cobrancas.findById(pedidoId).map(CobrancaVista::de)
-                .orElseThrow(() -> new NoSuchElementException("cobranca nao encontrada"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "cobranca nao encontrada"));
     }
 
     @GetMapping
